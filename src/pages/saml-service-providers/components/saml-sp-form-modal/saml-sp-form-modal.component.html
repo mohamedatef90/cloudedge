@@ -1,0 +1,62 @@
+<app-modal-shell
+  [isOpen]="isOpen()"
+  [title]="isEdit() ? 'Edit SAML Service Provider' : 'Add SAML Service Provider'"
+  (close)="close.emit()">
+  <form [id]="formId" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="space-y-5">
+    <div>
+      <label for="sp-name" [class]="ui.label">Name <span [class]="ui.required" aria-hidden="true">*</span></label>
+      <input id="sp-name" type="text" formControlName="name" maxlength="100" placeholder="e.g. My SP" autocomplete="off"
+             [class]="fieldClass('name')" [attr.aria-invalid]="showError('name')" aria-describedby="sp-name-err" />
+      @if (showError('name')) { <p id="sp-name-err" [class]="ui.error">Enter a name.</p> }
+    </div>
+
+    <div>
+      <label for="sp-entity" [class]="ui.label">Entity ID <span [class]="ui.required" aria-hidden="true">*</span></label>
+      <input id="sp-entity" type="text" formControlName="entityId" placeholder="e.g. https://my-app.example.com/saml" autocomplete="off" spellcheck="false"
+             [class]="fieldClass('entityId')" [attr.aria-invalid]="showError('entityId')" aria-describedby="sp-entity-msg" />
+      <p id="sp-entity-msg" [class]="showError('entityId') ? ui.error : ui.hint">
+        {{ showError('entityId') ? entityIdError() : 'Also called SP Entity ID or Audience in your application.' }}
+      </p>
+    </div>
+
+    <div>
+      <label for="sp-acs" [class]="ui.label">ACS URL <span [class]="ui.required" aria-hidden="true">*</span></label>
+      <input id="sp-acs" type="url" formControlName="acsUrl" placeholder="https://..." autocomplete="off" spellcheck="false"
+             [class]="fieldClass('acsUrl')" [attr.aria-invalid]="showError('acsUrl')" aria-describedby="sp-acs-msg" />
+      <p id="sp-acs-msg" [class]="showError('acsUrl') ? ui.error : ui.hint">
+        {{ showError('acsUrl') ? 'Enter a full URL, e.g. https://app.example.com/saml/acs' : 'Also called Reply URL or Assertion Consumer Service URL.' }}
+      </p>
+    </div>
+
+    <div>
+      <label for="sp-audience" [class]="ui.label">Audience URI <span class="font-normal text-gray-500">(optional, defaults to the Entity ID)</span></label>
+      <input id="sp-audience" type="text" formControlName="audienceUri" placeholder="Leave empty to use the Entity ID" autocomplete="off" spellcheck="false"
+             [class]="fieldClass('audienceUri')" />
+    </div>
+
+    <div>
+      <label for="sp-nameid" [class]="ui.label">Name ID Format <span class="font-normal text-gray-500">(optional, defaults to email)</span></label>
+      <select id="sp-nameid" formControlName="nameIdFormat" [class]="fieldClass('nameIdFormat')">
+        @for (f of nameIdFormats; track f.value) { <option [value]="f.value">{{ f.label }}</option> }
+      </select>
+    </div>
+
+    <div>
+      <label for="sp-cert" [class]="ui.label">SP Certificate (PEM) <span class="font-normal text-gray-500">(optional)</span></label>
+      <textarea id="sp-cert" formControlName="spCertificate" rows="4" placeholder="-----BEGIN CERTIFICATE-----" spellcheck="false"
+                [class]="fieldClass('spCertificate', 'font-mono text-xs')" [attr.aria-invalid]="showError('spCertificate')" aria-describedby="sp-cert-err"></textarea>
+      @if (showError('spCertificate')) {
+        <p id="sp-cert-err" [class]="ui.error">Paste the whole certificate, from -----BEGIN CERTIFICATE----- to -----END CERTIFICATE-----.</p>
+      }
+    </div>
+
+    @if (isEdit()) {
+      <label [class]="ui.checkboxLabel"><input type="checkbox" formControlName="enabled" [class]="ui.checkbox" /> Enabled</label>
+    }
+  </form>
+
+  <div modal-footer class="flex gap-2">
+    <button type="button" (click)="close.emit()" [class]="ui.ghostButton">Cancel</button>
+    <button type="submit" [attr.form]="formId" [class]="ui.primaryButton">{{ isEdit() ? 'Save' : 'Create' }}</button>
+  </div>
+</app-modal-shell>

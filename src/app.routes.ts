@@ -64,6 +64,12 @@ export const APP_ROUTES: Routes = [
       { path: 'administration/organizations/:id', component: OrganizationProfileComponent, title: 'Organization Profile', canActivate: [roleGuard(['admin', 'reseller', 'customer'])] },
       { path: 'administration/action-logs', component: ActionLogsComponent, title: 'Action Logs', canActivate: [roleGuard(['admin', 'reseller', 'customer'])] },
       { path: 'administration/tickets', component: TicketsComponent, title: 'Tickets', canActivate: [roleGuard(['admin', 'reseller', 'customer'])] },
+      // Administration › Identity & access — tenant admins only
+      { path: 'administration/auth-sources', loadComponent: () => import('./pages/auth-sources/auth-sources.component').then(m => m.AuthSourcesComponent), title: 'Auth Sources', canActivate: [roleGuard(['admin'])] },
+      { path: 'administration/scim', loadComponent: () => import('./pages/scim/scim.component').then(m => m.ScimComponent), title: 'SCIM', canActivate: [roleGuard(['admin'])] },
+      { path: 'administration/oauth-clients', loadComponent: () => import('./pages/oauth-clients/oauth-clients.component').then(m => m.OAuthClientsComponent), title: 'OAuth Clients', canActivate: [roleGuard(['admin'])] },
+      { path: 'administration/saml-service-providers', loadComponent: () => import('./pages/saml-service-providers/saml-service-providers.component').then(m => m.SamlServiceProvidersComponent), title: 'SAML Service Providers', canActivate: [roleGuard(['admin'])] },
+      { path: 'administration/legal-holds', loadComponent: () => import('./pages/legal-holds/legal-holds.component').then(m => m.LegalHoldsComponent), title: 'Legal Holds', canActivate: [roleGuard(['admin'])] },
       // Resources — micro role has no access
       { path: 'resources/virtual-machines', component: VirtualMachinesComponent, title: 'Virtual Machines', canActivate: [roleGuard(['admin', 'reseller', 'customer'])] },
       { path: 'resources/virtual-machines/create', component: CreateVmComponent, title: 'Create Virtual Machine', canActivate: [roleGuard(['admin', 'reseller', 'customer'])] },

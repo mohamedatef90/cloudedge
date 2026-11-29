@@ -1,0 +1,94 @@
+<div [class]="ui.card">
+  <div class="flex flex-wrap justify-between items-start gap-4 pb-4 mb-4 border-b border-gray-200 dark:border-slate-700">
+    <div>
+      <h1 [class]="ui.pageTitle">SAML Service Providers</h1>
+      <p [class]="ui.pageSubtitle">Let SAML applications such as Salesforce or Zendesk use WorldPosta sign-in.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" (click)="openCreate()" [class]="ui.primaryButton">
+        <app-icon name="fas fa-plus" className="text-xs" /> Add SP
+      </button>
+      <button type="button" (click)="refresh()" [class]="ui.iconButton" aria-label="Refresh list" title="Refresh">
+        <app-icon name="fas fa-sync-alt" [className]="refreshing() ? 'fa-spin' : ''" />
+      </button>
+    </div>
+  </div>
+
+  <div class="mb-5">
+    <app-saml-guide />
+  </div>
+
+  @if (totalCount() > 0) {
+    <div class="relative w-full sm:max-w-xs mb-4">
+      <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+        <app-icon name="fas fa-search" className="text-gray-400" />
+      </div>
+      <input type="search" [(ngModel)]="searchTerm" placeholder="Search by name or Entity ID" aria-label="Search service providers" [class]="ui.search" />
+    </div>
+  }
+
+  <div [class]="ui.tableWrap">
+    <table [class]="ui.table">
+      <thead [class]="ui.thead">
+        <tr>
+          <th scope="col" [class]="ui.th">Name</th>
+          <th scope="col" [class]="ui.th">Entity ID</th>
+          <th scope="col" [class]="ui.th">ACS URL</th>
+          <th scope="col" [class]="ui.th">Enabled</th>
+          <th scope="col" [class]="ui.th">Created</th>
+          <th scope="col" [class]="ui.th + ' text-right'">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (sp of sps(); track sp.id) {
+          <tr [class]="ui.tr">
+            <td [class]="ui.td"><span class="font-medium text-gray-900 dark:text-white">{{ sp.name }}</span></td>
+            <td [class]="ui.td"><code class="font-mono text-xs break-all">{{ sp.entityId }}</code></td>
+            <td [class]="ui.td"><code class="font-mono text-xs break-all">{{ sp.acsUrl }}</code></td>
+            <td [class]="ui.td"><span [class]="badge(sp.enabled ? 'green' : 'gray')">{{ sp.enabled ? 'Enabled' : 'Disabled' }}</span></td>
+            <td [class]="ui.td + ' whitespace-nowrap'">{{ sp.createdAt | date: 'MMM d, y' }}</td>
+            <td [class]="ui.td + ' text-right'">
+              <app-row-actions-menu [itemName]="sp.name">
+                <button type="button" role="menuitem" [class]="ui.menuItem" (click)="openEdit(sp)">
+                  <app-icon name="fas fa-pencil-alt" [fixedWidth]="true" /> Edit
+                </button>
+                <button type="button" role="menuitem" [class]="ui.menuItem" (click)="toggleEnabled(sp)">
+                  <app-icon [name]="sp.enabled ? 'fas fa-toggle-off' : 'fas fa-toggle-on'" [fixedWidth]="true" /> {{ sp.enabled ? 'Disable' : 'Enable' }}
+                </button>
+                <div class="border-t border-gray-200 dark:border-slate-700 my-1"></div>
+                <button type="button" role="menuitem" [class]="ui.menuItemDanger" (click)="deleting.set(sp)">
+                  <app-icon name="fas fa-trash-alt" [fixedWidth]="true" /> Delete
+                </button>
+              </app-row-actions-menu>
+            </td>
+          </tr>
+        } @empty {
+          <tr class="bg-white dark:bg-slate-800">
+            <td colspan="6" class="text-center py-12 px-4">
+              @if (totalCount() === 0) {
+                <app-icon name="fas fa-id-card" className="text-3xl text-gray-300 dark:text-slate-600 mb-3" />
+                <p class="font-semibold text-[#293c51] dark:text-gray-200">No SAML service providers</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1 mb-4">Add an application that signs users in with SAML.</p>
+                <button type="button" (click)="openCreate()" [class]="ui.primaryButton">
+                  <app-icon name="fas fa-plus" className="text-xs" /> Add SP
+                </button>
+              } @else {
+                <p class="font-semibold text-[#293c51] dark:text-gray-200">No service providers match “{{ searchTerm() }}”</p>
+                <button type="button" (click)="searchTerm.set('')" class="mt-2 text-sm font-medium text-[#679a41] dark:text-[#8cc866] hover:underline">Clear search</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<app-saml-sp-form-modal [isOpen]="isFormOpen()" [sp]="editing()" (close)="closeForm()" (save)="onSave($event)" />
+
+<app-advanced-delete-confirmation-modal
+  [isOpen]="!!deleting()"
+  itemType="Service Provider"
+  [itemName]="deleting()?.name || ''"
+  (close)="deleting.set(null)"
+  (confirm)="confirmDelete()" />

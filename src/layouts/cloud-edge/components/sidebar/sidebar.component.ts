@@ -93,6 +93,14 @@ export class CloudEdgeSidebarComponent {
         items: [
           { name: 'Organizations', icon: 'fas fa-building', path: '/app/cloud-edge/administration/organizations' },
           { name: 'Profiles', icon: 'fas fa-id-badge', path: '/app/cloud-edge/administration/profiles' },
+          // Identity & access settings are for tenant admins only (routes use roleGuard(['admin'])).
+          ...(userRole === 'admin' ? [
+            { name: 'Auth Sources', icon: 'fas fa-server', path: '/app/cloud-edge/administration/auth-sources' },
+            { name: 'SCIM', icon: 'fas fa-key', path: '/app/cloud-edge/administration/scim' },
+            { name: 'OAuth Clients', icon: 'fas fa-lock', path: '/app/cloud-edge/administration/oauth-clients' },
+            { name: 'SAML Service Providers', icon: 'fas fa-id-card', path: '/app/cloud-edge/administration/saml-service-providers' },
+            { name: 'Legal Holds', icon: 'fas fa-gavel', path: '/app/cloud-edge/administration/legal-holds' },
+          ] : []),
         ] 
       },
       { 

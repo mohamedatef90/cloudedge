@@ -1,0 +1,121 @@
+<div [class]="ui.card">
+  <div class="flex flex-wrap justify-between items-start gap-4 pb-4 mb-4 border-b border-gray-200 dark:border-slate-700">
+    <div>
+      <h1 [class]="ui.pageTitle">OAuth Clients</h1>
+      <p [class]="ui.pageSubtitle">Let your own applications offer "Sign in with WorldPosta" using OpenID Connect.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" (click)="openCreate()" [class]="ui.primaryButton">
+        <app-icon name="fas fa-plus" className="text-xs" /> Create Client
+      </button>
+      <button type="button" (click)="refresh()" [class]="ui.iconButton" aria-label="Refresh list" title="Refresh">
+        <app-icon name="fas fa-sync-alt" [className]="refreshing() ? 'fa-spin' : ''" />
+      </button>
+    </div>
+  </div>
+
+  <div class="mb-5">
+    <app-oauth-clients-guide />
+  </div>
+
+  @if (totalCount() > 0) {
+    <div class="relative w-full sm:max-w-xs mb-4">
+      <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+        <app-icon name="fas fa-search" className="text-gray-400" />
+      </div>
+      <input type="search" [(ngModel)]="searchTerm" placeholder="Search by name or client ID" aria-label="Search OAuth clients" [class]="ui.search" />
+    </div>
+  }
+
+  <div [class]="ui.tableWrap">
+    <table [class]="ui.table">
+      <thead [class]="ui.thead">
+        <tr>
+          <th scope="col" [class]="ui.th">Name</th>
+          <th scope="col" [class]="ui.th">Client ID</th>
+          <th scope="col" [class]="ui.th">Enabled</th>
+          <th scope="col" [class]="ui.th">First Party</th>
+          <th scope="col" [class]="ui.th">Created</th>
+          <th scope="col" [class]="ui.th + ' text-right'">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of clients(); track c.id) {
+          <tr [class]="ui.tr">
+            <td [class]="ui.td">
+              <span class="font-medium text-gray-900 dark:text-white">{{ c.name }}</span>
+              @if (c.crossTenant) { <span [class]="badge('amber')" class="ml-2">Cross-Tenant</span> }
+              <span class="block text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate max-w-[18rem]" [title]="c.redirectUris.join(', ')">
+                {{ c.redirectUris[0] }}@if (c.redirectUris.length > 1) { <span> +{{ c.redirectUris.length - 1 }} more</span> }
+              </span>
+            </td>
+            <td [class]="ui.td"><app-copy-value [value]="c.clientId" label="Client ID" /></td>
+            <td [class]="ui.td"><span [class]="badge(c.enabled ? 'green' : 'gray')">{{ c.enabled ? 'Enabled' : 'Disabled' }}</span></td>
+            <td [class]="ui.td">{{ c.firstParty ? 'Yes' : 'No' }}</td>
+            <td [class]="ui.td + ' whitespace-nowrap'">{{ c.createdAt | date: 'MMM d, y' }}</td>
+            <td [class]="ui.td + ' text-right'">
+              <app-row-actions-menu [itemName]="c.name">
+                <button type="button" role="menuitem" [class]="ui.menuItem" (click)="openEdit(c)">
+                  <app-icon name="fas fa-pencil-alt" [fixedWidth]="true" /> Edit
+                </button>
+                <button type="button" role="menuitem" [class]="ui.menuItem" (click)="rotating.set(c)">
+                  <app-icon name="fas fa-rotate" [fixedWidth]="true" /> Rotate Secret
+                </button>
+                <button type="button" role="menuitem" [class]="ui.menuItem" (click)="toggleEnabled(c)">
+                  <app-icon [name]="c.enabled ? 'fas fa-toggle-off' : 'fas fa-toggle-on'" [fixedWidth]="true" /> {{ c.enabled ? 'Disable' : 'Enable' }}
+                </button>
+                <div class="border-t border-gray-200 dark:border-slate-700 my-1"></div>
+                <button type="button" role="menuitem" [class]="ui.menuItemDanger" (click)="deleting.set(c)">
+                  <app-icon name="fas fa-trash-alt" [fixedWidth]="true" /> Delete
+                </button>
+              </app-row-actions-menu>
+            </td>
+          </tr>
+        } @empty {
+          <tr class="bg-white dark:bg-slate-800">
+            <td colspan="6" class="text-center py-12 px-4">
+              @if (totalCount() === 0) {
+                <app-icon name="fas fa-lock" className="text-3xl text-gray-300 dark:text-slate-600 mb-3" />
+                <p class="font-semibold text-[#293c51] dark:text-gray-200">No OAuth clients</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1 mb-4">Register an application to let users sign in with WorldPosta.</p>
+                <button type="button" (click)="openCreate()" [class]="ui.primaryButton">
+                  <app-icon name="fas fa-plus" className="text-xs" /> Create Client
+                </button>
+              } @else {
+                <p class="font-semibold text-[#293c51] dark:text-gray-200">No clients match “{{ searchTerm() }}”</p>
+                <button type="button" (click)="searchTerm.set('')" class="mt-2 text-sm font-medium text-[#679a41] dark:text-[#8cc866] hover:underline">Clear search</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<app-oauth-client-form-modal [isOpen]="isFormOpen()" [client]="editing()" (close)="closeForm()" (save)="onSave($event)" />
+
+<app-one-time-secret-modal
+  [isOpen]="!!secret()"
+  [title]="secret()?.title || ''"
+  [fields]="secret()?.fields || []"
+  warning="Copy the client secret now. It is shown only once. If it is lost, rotate it."
+  (close)="secret.set(null)" />
+
+<app-confirmation-modal
+  [isOpen]="!!rotating()"
+  title="Rotate client secret?"
+  [message]="'The current secret for ' + (rotating()?.name || '') + ' stops working immediately. Update your application with the new secret right away.'"
+  confirmButtonText="Rotate Secret"
+  confirmButtonClass="bg-amber-600 hover:bg-amber-700"
+  iconName="fas fa-rotate"
+  iconClass="text-amber-500"
+  (close)="rotating.set(null)"
+  (confirm)="confirmRotate()" />
+
+<app-advanced-delete-confirmation-modal
+  [isOpen]="!!deleting()"
+  itemType="OAuth Client"
+  [itemName]="deleting()?.name || ''"
+  (close)="deleting.set(null)"
+  (confirm)="confirmDelete()" />

@@ -1,0 +1,111 @@
+<app-modal-shell
+  [isOpen]="isOpen()"
+  [title]="isEdit() ? 'Edit Auth Source' : 'Create Auth Source'"
+  size="lg"
+  (close)="close.emit()">
+  <form id="auth-source-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5">
+    <div>
+      <label for="as-name" [class]="ui.label">Name <span [class]="ui.required" aria-hidden="true">*</span></label>
+      <input id="as-name" type="text" formControlName="name" maxlength="100" placeholder="e.g. Company AD"
+             [class]="fieldClass('name')"
+             [attr.aria-invalid]="showError('name')" aria-describedby="as-name-err" autocomplete="off" />
+      @if (showError('name')) { <p id="as-name-err" [class]="ui.error">Enter a name.</p> }
+    </div>
+
+    <div>
+      <label for="as-type" [class]="ui.label">Type</label>
+      <select id="as-type" disabled [class]="ui.input">
+        <option>Active Directory / LDAP</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="as-url" [class]="ui.label">LDAP URL <span [class]="ui.required" aria-hidden="true">*</span></label>
+      <input id="as-url" type="text" formControlName="ldapUrl" placeholder="ldaps://dc01.yourcompany.com:636"
+             [class]="fieldClass('ldapUrl')"
+             [attr.aria-invalid]="showError('ldapUrl')" aria-describedby="as-url-msg" autocomplete="off" spellcheck="false" />
+      <div id="as-url-msg">
+        @if (showError('ldapUrl')) {
+          <p [class]="ui.error">{{ ldapUrlError() }}</p>
+        } @else if (isPlainLdap()) {
+          <p [class]="ui.warning"><app-icon name="fas fa-triangle-exclamation" className="mr-1" />Plain LDAP sends passwords unencrypted. Use ldaps://…:636.</p>
+        }
+      </div>
+    </div>
+
+    <div>
+      <label for="as-basedn" [class]="ui.label">Base DN <span [class]="ui.required" aria-hidden="true">*</span></label>
+      <input id="as-basedn" type="text" formControlName="baseDn" placeholder="DC=yourcompany,DC=com"
+             [class]="fieldClass('baseDn')"
+             [attr.aria-invalid]="showError('baseDn')" aria-describedby="as-basedn-msg" autocomplete="off" spellcheck="false" />
+      <p id="as-basedn-msg" [class]="showError('baseDn') ? ui.error : ui.hint">
+        {{ showError('baseDn') ? baseDnError() : 'Where your users live, e.g. DC=yourcompany,DC=com' }}
+      </p>
+    </div>
+
+    <div>
+      <label for="as-servicedn" [class]="ui.label">Service DN <span [class]="ui.required" aria-hidden="true">*</span></label>
+      <input id="as-servicedn" type="text" formControlName="serviceDn" placeholder="svc-worldposta@yourcompany.com"
+             [class]="fieldClass('serviceDn')"
+             [attr.aria-invalid]="showError('serviceDn')" aria-describedby="as-servicedn-err" autocomplete="off" spellcheck="false" />
+      @if (showError('serviceDn')) { <p id="as-servicedn-err" [class]="ui.error">Enter the service account.</p> }
+    </div>
+
+    <div>
+      <label for="as-password" [class]="ui.label">
+        Service Password @if (!source()?.hasServicePassword) { <span [class]="ui.required" aria-hidden="true">*</span> }
+      </label>
+      <div class="relative">
+        <input id="as-password" [type]="showPassword() ? 'text' : 'password'" formControlName="servicePassword"
+               [placeholder]="source()?.hasServicePassword ? 'Leave blank to keep the current password' : 'Enter service password'"
+               [class]="fieldClass('servicePassword', 'pr-10')"
+               [attr.aria-invalid]="showError('servicePassword')" aria-describedby="as-password-err" autocomplete="new-password" />
+        <button type="button" (click)="showPassword.set(!showPassword())"
+                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'" [attr.aria-pressed]="showPassword()"
+                class="absolute inset-y-0 right-0 px-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+          <app-icon [name]="showPassword() ? 'fas fa-eye-slash' : 'fas fa-eye'" />
+        </button>
+      </div>
+      @if (showError('servicePassword')) { <p id="as-password-err" [class]="ui.error">Enter the service account password.</p> }
+    </div>
+
+    <div>
+      <label for="as-bind" [class]="ui.label">Bind Username Format <span [class]="ui.required" aria-hidden="true">*</span></label>
+      <select id="as-bind" formControlName="bindUsernameFormat" [class]="fieldClass('bindUsernameFormat')"
+              [attr.aria-invalid]="showError('bindUsernameFormat')" aria-describedby="as-bind-msg">
+        <option value="" disabled>Select a format</option>
+        @for (f of bindFormats; track f.value) { <option [value]="f.value">{{ f.label }}</option> }
+      </select>
+      <p id="as-bind-msg" [class]="showError('bindUsernameFormat') ? ui.error : ui.hint">
+        {{ showError('bindUsernameFormat') ? 'Choose how usernames are sent to the directory.' : bindFormatHint() }}
+      </p>
+    </div>
+
+    <div>
+      <label for="as-priority" [class]="ui.label">Priority</label>
+      <input id="as-priority" type="number" formControlName="priority" min="0" max="999" step="1" inputmode="numeric"
+             [class]="fieldClass('priority')"
+             [attr.aria-invalid]="showError('priority')" aria-describedby="as-priority-msg" />
+      <p id="as-priority-msg" [class]="showError('priority') ? ui.error : ui.hint">
+        {{ showError('priority') ? 'Use a number from 0 to 999.' : 'Lower numbers are tried first.' }}
+      </p>
+    </div>
+
+    <fieldset class="sm:col-span-2">
+      <legend class="sr-only">Options</legend>
+      <div class="flex flex-wrap gap-x-8 gap-y-3">
+        <label [class]="ui.checkboxLabel"><input type="checkbox" formControlName="enabled" [class]="ui.checkbox" /> Enabled</label>
+        <label [class]="ui.checkboxLabel"><input type="checkbox" formControlName="skipTlsVerify" [class]="ui.checkbox" /> Skip TLS Verify</label>
+        <label [class]="ui.checkboxLabel"><input type="checkbox" formControlName="autoCreateUsers" [class]="ui.checkbox" /> Auto Create Users</label>
+      </div>
+      @if (skipTls()) {
+        <p [class]="ui.warning" class="mt-2"><app-icon name="fas fa-triangle-exclamation" className="mr-1" />For testing only. It turns off protection against an impostor server.</p>
+      }
+    </fieldset>
+  </form>
+
+  <div modal-footer class="flex gap-2">
+    <button type="button" (click)="close.emit()" [class]="ui.ghostButton">Cancel</button>
+    <button type="submit" form="auth-source-form" [class]="ui.primaryButton">{{ isEdit() ? 'Save' : 'Create' }}</button>
+  </div>
+</app-modal-shell>

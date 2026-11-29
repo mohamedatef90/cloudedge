@@ -1,0 +1,124 @@
+<div class="flex flex-wrap justify-between items-start gap-4 mb-4">
+  <div>
+    <h2 class="text-lg font-semibold text-[#293c51] dark:text-gray-200">App Provisioning</h2>
+    <p [class]="ui.pageSubtitle">WorldPosta creates and updates your users' accounts in other apps.</p>
+  </div>
+  <div class="flex items-center gap-2">
+    <button type="button" (click)="openCreate()" [class]="ui.primaryButton">
+      <app-icon name="fas fa-plus" className="text-xs" /> Add App
+    </button>
+    <button type="button" (click)="refresh()" [class]="ui.iconButton" aria-label="Refresh apps" title="Refresh">
+      <app-icon name="fas fa-sync-alt" [className]="refreshing() ? 'fa-spin' : ''" />
+    </button>
+  </div>
+</div>
+
+<app-scim-send-guides class="mb-5" />
+
+<div [class]="ui.tableWrap">
+  <table [class]="ui.table">
+    <thead [class]="ui.thead">
+      <tr>
+        <th scope="col" [class]="ui.th">App</th>
+        <th scope="col" [class]="ui.th">Who</th>
+        <th scope="col" [class]="ui.th">Status</th>
+        <th scope="col" [class]="ui.th">Users</th>
+        <th scope="col" [class]="ui.th">Last check</th>
+        <th scope="col" [class]="ui.th + ' text-right'">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (app of apps(); track app.id) {
+        @let st = status(app);
+        <tr [class]="ui.tr">
+          <td [class]="ui.td">
+            <span class="flex items-center gap-2">
+              <app-icon [name]="app.type === 'google' ? 'fab fa-google' : 'fas fa-cubes'" className="text-gray-400" [fixedWidth]="true" />
+              <span class="font-medium text-gray-900 dark:text-white">{{ app.name }}</span>
+            </span>
+            <span class="block text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate max-w-[18rem]">
+              {{ app.type === 'google' ? (app.serviceAccountEmail || 'Google') : app.scimUrl }}
+            </span>
+          </td>
+          <td [class]="ui.td + ' whitespace-nowrap'">{{ app.pushScope === 'all' ? 'All users' : 'Selected users' }}</td>
+          <td [class]="ui.td + ' whitespace-nowrap'">
+            @if (checking().has(app.id)) {
+              <span [class]="badge('blue')"><app-icon name="fas fa-circle-notch" className="fa-spin text-[10px]" /> Testing…</span>
+            } @else {
+              <span [class]="badge(st.tone)" [title]="app.lastError || ''"><app-icon [name]="st.icon" className="text-[8px]" /> {{ st.label }}</span>
+              @if (app.lastError) { <span class="block text-xs text-red-600 dark:text-red-400 mt-1">{{ app.lastError }}</span> }
+            }
+          </td>
+          <td [class]="ui.td + ' tabular-nums'">
+            {{ service.pushedCount(app) }}
+            @if (app.pushScope === 'selected' && service.pushedCount(app) === 0) {
+              <button type="button" (click)="selectingFor.set(app)" class="block text-xs font-medium text-[#679a41] dark:text-[#8cc866] hover:underline">Select users</button>
+            }
+          </td>
+          <td [class]="ui.td + ' whitespace-nowrap'">
+            @if (app.lastCheckAt) { {{ app.lastCheckAt | date: 'MMM d, y, HH:mm' }} } @else { <span class="text-gray-400">Never</span> }
+          </td>
+          <td [class]="ui.td + ' text-right'">
+            <app-row-actions-menu [itemName]="app.name">
+              <button type="button" role="menuitem" [class]="ui.menuItem" (click)="service.testApp(app.id)" [disabled]="checking().has(app.id)">
+                <app-icon name="fas fa-plug" [fixedWidth]="true" /> Test
+              </button>
+              @if (app.enabled) {
+                <button type="button" role="menuitem" [class]="ui.menuItem" (click)="service.setEnabled(app.id, false)">
+                  <app-icon name="fas fa-toggle-off" [fixedWidth]="true" /> Turn off
+                </button>
+              } @else {
+                <button type="button" role="menuitem" [class]="ui.menuItem" (click)="service.setEnabled(app.id, true)"
+                        [disabled]="app.connection !== 'connected'"
+                        [title]="app.connection !== 'connected' ? 'Test the connection first' : ''">
+                  <app-icon name="fas fa-toggle-on" [fixedWidth]="true" />
+                  <span class="text-left">Turn on @if (app.connection !== 'connected') { <span class="block text-xs text-gray-400">Test the connection first</span> }</span>
+                </button>
+              }
+              @if (app.pushScope === 'selected') {
+                <button type="button" role="menuitem" [class]="ui.menuItem" (click)="selectingFor.set(app)">
+                  <app-icon name="fas fa-user-check" [fixedWidth]="true" /> Select users
+                </button>
+              }
+              <button type="button" role="menuitem" [class]="ui.menuItem" (click)="openEdit(app)">
+                <app-icon name="fas fa-pencil-alt" [fixedWidth]="true" /> Edit
+              </button>
+              <div class="border-t border-gray-200 dark:border-slate-700 my-1"></div>
+              <button type="button" role="menuitem" [class]="ui.menuItemDanger" (click)="deleting.set(app)">
+                <app-icon name="fas fa-trash-alt" [fixedWidth]="true" /> Delete
+              </button>
+            </app-row-actions-menu>
+          </td>
+        </tr>
+      } @empty {
+        <tr class="bg-white dark:bg-slate-800">
+          <td colspan="6" class="text-center py-12 px-4">
+            <app-icon name="fas fa-share-from-square" className="text-3xl text-gray-300 dark:text-slate-600 mb-3" />
+            <p class="font-semibold text-[#293c51] dark:text-gray-200">No apps connected yet</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1 mb-4">Connect an app that supports SCIM 2.0, or Google for "Sign in with Google".</p>
+            <button type="button" (click)="openCreate()" [class]="ui.primaryButton">
+              <app-icon name="fas fa-plus" className="text-xs" /> Add App
+            </button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<app-provisioned-app-form-modal [isOpen]="isFormOpen()" [app]="editing()" (close)="closeForm()" (save)="onSave($event)" />
+
+<app-select-users-modal
+  [isOpen]="!!selectingFor()"
+  [appName]="selectingFor()?.name || ''"
+  [users]="service.directoryUsers"
+  [initialSelection]="selectingFor()?.selectedUserIds || []"
+  (close)="selectingFor.set(null)"
+  (save)="saveSelection($event)" />
+
+<app-advanced-delete-confirmation-modal
+  [isOpen]="!!deleting()"
+  itemType="App connection"
+  [itemName]="deleting()?.name || ''"
+  (close)="deleting.set(null)"
+  (confirm)="confirmDelete()" />
