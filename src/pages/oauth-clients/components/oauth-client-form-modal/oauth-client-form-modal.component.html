@@ -1,0 +1,58 @@
+<app-modal-shell
+  [isOpen]="isOpen()"
+  [title]="isEdit() ? 'Edit OAuth Client' : 'Create OAuth Client'"
+  (close)="close.emit()">
+  <form [id]="formId" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="space-y-5">
+    @if (client(); as c) {
+      <div>
+        <p [class]="ui.label">Client ID</p>
+        <app-copy-value [value]="c.clientId" label="Client ID" [block]="true" />
+      </div>
+    }
+
+    <div>
+      <label for="oc-name" [class]="ui.label">Name <span [class]="ui.required" aria-hidden="true">*</span></label>
+      <input id="oc-name" type="text" formControlName="name" maxlength="100" placeholder="Client name" autocomplete="off"
+             [class]="fieldClass('name')" [attr.aria-invalid]="showError('name')" aria-describedby="oc-name-err" />
+      @if (showError('name')) { <p id="oc-name-err" [class]="ui.error">Enter a name.</p> }
+    </div>
+
+    <div>
+      <label for="oc-redirects" [class]="ui.label">Redirect URIs (comma-separated) <span [class]="ui.required" aria-hidden="true">*</span></label>
+      <input id="oc-redirects" type="text" formControlName="redirectUris" placeholder="https://example.com/callback" autocomplete="off" spellcheck="false"
+             [class]="fieldClass('redirectUris')" [attr.aria-invalid]="showError('redirectUris')" aria-describedby="oc-redirects-msg" />
+      <p id="oc-redirects-msg" [class]="showError('redirectUris') ? ui.error : ui.hint">
+        {{ showError('redirectUris') ? redirectError() : 'Where WorldPosta sends users back after sign-in. Must match exactly.' }}
+      </p>
+    </div>
+
+    <div>
+      <label for="oc-scopes" [class]="ui.label">Scopes (comma-separated)</label>
+      <input id="oc-scopes" type="text" formControlName="scopes" placeholder="openid, profile, email" autocomplete="off" spellcheck="false"
+             [class]="fieldClass('scopes')" [attr.aria-invalid]="showError('scopes')" aria-describedby="oc-scopes-msg" />
+      <p id="oc-scopes-msg" [class]="showError('scopes') ? ui.error : ui.hint">
+        {{ showError('scopes') ? scopesError() : 'Leave empty to use openid, profile, email.' }}
+      </p>
+    </div>
+
+    <fieldset class="space-y-3">
+      <legend class="sr-only">Options</legend>
+      @if (isEdit()) {
+        <label [class]="ui.checkboxLabel"><input type="checkbox" formControlName="enabled" [class]="ui.checkbox" /> Enabled</label>
+      }
+      <div>
+        <label [class]="ui.checkboxLabel"><input type="checkbox" formControlName="firstParty" [class]="ui.checkbox" aria-describedby="oc-fp-hint" /> First Party</label>
+        <p id="oc-fp-hint" [class]="ui.hint" class="ml-6 !mt-0.5">Skips the "allow access" screen. Only for your own trusted applications.</p>
+      </div>
+      <div>
+        <label [class]="ui.checkboxLabel"><input type="checkbox" formControlName="crossTenant" [class]="ui.checkbox" aria-describedby="oc-ct-hint" /> Cross-Tenant</label>
+        <p id="oc-ct-hint" [class]="ui.hint" class="ml-6 !mt-0.5">Lets users from other WorldPosta organisations sign in. Leave it off unless you need it.</p>
+      </div>
+    </fieldset>
+  </form>
+
+  <div modal-footer class="flex gap-2">
+    <button type="button" (click)="close.emit()" [class]="ui.ghostButton">Cancel</button>
+    <button type="submit" [attr.form]="formId" [class]="ui.primaryButton">{{ isEdit() ? 'Save' : 'Create' }}</button>
+  </div>
+</app-modal-shell>

@@ -1,0 +1,94 @@
+<div class="flex flex-wrap justify-between items-start gap-4 mb-4">
+  <div>
+    <h2 class="text-lg font-semibold text-[#293c51] dark:text-gray-200">SCIM Tokens</h2>
+    <p [class]="ui.pageSubtitle">Your identity provider (Okta, Microsoft Entra…) uses a token to create, update and disable users here.</p>
+  </div>
+  <div class="flex items-center gap-2">
+    <button type="button" (click)="openCreate()" [class]="ui.primaryButton">
+      <app-icon name="fas fa-plus" className="text-xs" /> Create Token
+    </button>
+    <button type="button" (click)="refresh()" [class]="ui.iconButton" aria-label="Refresh tokens" title="Refresh">
+      <app-icon name="fas fa-sync-alt" [className]="refreshing() ? 'fa-spin' : ''" />
+    </button>
+  </div>
+</div>
+
+<div class="mb-5">
+  <app-scim-receive-guide />
+</div>
+
+<div [class]="ui.tableWrap">
+  <table [class]="ui.table">
+    <thead [class]="ui.thead">
+      <tr>
+        <th scope="col" [class]="ui.th">Name</th>
+        <th scope="col" [class]="ui.th">Created</th>
+        <th scope="col" [class]="ui.th">Last used</th>
+        <th scope="col" [class]="ui.th + ' text-right'">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (t of tokens(); track t.id) {
+        <tr [class]="ui.tr">
+          <td [class]="ui.td"><span class="font-medium text-gray-900 dark:text-white">{{ t.name }}</span></td>
+          <td [class]="ui.td + ' whitespace-nowrap'">{{ t.createdAt | date: 'MMM d, y' }}</td>
+          <td [class]="ui.td + ' whitespace-nowrap'">
+            @if (t.lastUsedAt) { {{ t.lastUsedAt | date: 'MMM d, y, HH:mm' }} } @else { <span class="text-gray-400">Never</span> }
+          </td>
+          <td [class]="ui.td + ' text-right'">
+            <button type="button" (click)="revoking.set(t)"
+                    class="inline-flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 px-2.5 py-1.5 rounded-md transition-colors"
+                    [attr.aria-label]="'Revoke token ' + t.name">
+              <app-icon name="fas fa-ban" className="text-xs" /> Revoke
+            </button>
+          </td>
+        </tr>
+      } @empty {
+        <tr class="bg-white dark:bg-slate-800">
+          <td colspan="4" class="text-center py-12 px-4">
+            <app-icon name="fas fa-key" className="text-3xl text-gray-300 dark:text-slate-600 mb-3" />
+            <p class="font-semibold text-[#293c51] dark:text-gray-200">No SCIM tokens</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1 mb-4">Create a token, then paste it into your identity provider.</p>
+            <button type="button" (click)="openCreate()" [class]="ui.primaryButton">
+              <app-icon name="fas fa-plus" className="text-xs" /> Create Token
+            </button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<app-modal-shell [isOpen]="isCreateOpen()" title="Create SCIM Token" (close)="isCreateOpen.set(false)">
+  <form id="scim-token-form" (ngSubmit)="create()" novalidate>
+    <label for="st-name" [class]="ui.label">Name <span [class]="ui.required" aria-hidden="true">*</span></label>
+    <input id="st-name" name="tokenName" type="text" maxlength="100" placeholder="Token name, e.g. Okta production" autocomplete="off"
+           [ngModel]="tokenName()" (ngModelChange)="tokenName.set($event)" (blur)="nameTouched.set(true)"
+           [class]="nameClass()" [attr.aria-invalid]="nameError()" aria-describedby="st-name-msg" />
+    <p id="st-name-msg" [class]="nameError() ? ui.error : ui.hint">
+      {{ nameError() ? 'Enter a name.' : 'Helps you recognise where the token is used. The token is shown once.' }}
+    </p>
+  </form>
+  <div modal-footer class="flex gap-2">
+    <button type="button" (click)="isCreateOpen.set(false)" [class]="ui.ghostButton">Cancel</button>
+    <button type="submit" form="scim-token-form" [class]="ui.primaryButton">Create</button>
+  </div>
+</app-modal-shell>
+
+<app-one-time-secret-modal
+  [isOpen]="!!created()"
+  title="SCIM token created"
+  [fields]="created() || []"
+  warning="Copy this token now. It is shown only once. Anyone with it can manage your users, so store it securely."
+  (close)="created.set(null)" />
+
+<app-confirmation-modal
+  [isOpen]="!!revoking()"
+  title="Revoke SCIM token?"
+  [message]="'Your identity provider stops syncing users with “' + (revoking()?.name || '') + '” immediately. This cannot be undone.'"
+  confirmButtonText="Revoke"
+  confirmButtonClass="bg-red-600 hover:bg-red-700"
+  iconName="fas fa-ban"
+  iconClass="text-red-500"
+  (close)="revoking.set(null)"
+  (confirm)="confirmRevoke()" />

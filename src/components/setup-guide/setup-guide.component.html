@@ -1,0 +1,21 @@
+<section class="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+  <h2>
+    <button
+      type="button"
+      (click)="toggle()"
+      [attr.aria-expanded]="isOpen()"
+      [attr.aria-controls]="panelId"
+      class="w-full flex items-center justify-between gap-3 px-4 py-3 text-left text-[#293c51] dark:text-gray-200 font-semibold hover:bg-gray-50 dark:hover:bg-slate-700/50 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#679a41]">
+      <span class="flex items-center gap-3">
+        <app-icon [name]="icon()" className="text-[#679a41] dark:text-[#8cc866]" />
+        {{ title() }}
+      </span>
+      <app-icon [name]="isOpen() ? 'fas fa-chevron-up' : 'fas fa-chevron-down'" className="text-gray-400 text-sm" />
+    </button>
+  </h2>
+  @if (isOpen()) {
+    <div [id]="panelId" class="guide-body px-5 pb-5 pt-1 border-t border-gray-100 dark:border-slate-700 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+      <ng-content></ng-content>
+    </div>
+  }
+</section>

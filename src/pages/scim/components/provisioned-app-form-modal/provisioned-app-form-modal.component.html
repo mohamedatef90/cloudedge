@@ -1,0 +1,95 @@
+<app-modal-shell [isOpen]="isOpen()" [title]="isEdit() ? 'Edit App' : 'Add App'" (close)="close.emit()">
+  <form [id]="formId" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="space-y-5">
+    <div>
+      <label for="pa-type" [class]="ui.label">Type of app</label>
+      <select id="pa-type" formControlName="type" [class]="ui.input" aria-describedby="pa-type-hint">
+        @for (t of typeOptions; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+      </select>
+      <p id="pa-type-hint" [class]="ui.hint">
+        {{ isEdit() ? 'The type cannot be changed. Delete the app and add it again to switch.' : 'Choose Google for apps people sign in to with "Sign in with Google".' }}
+      </p>
+    </div>
+
+    <div>
+      <label for="pa-name" [class]="ui.label">Name <span [class]="ui.required" aria-hidden="true">*</span></label>
+      <input id="pa-name" type="text" formControlName="name" maxlength="100" [placeholder]="isGoogle() ? 'e.g. Google' : 'e.g. Datadog'" autocomplete="off"
+             [class]="fieldClass('name')" [attr.aria-invalid]="showError('name')" aria-describedby="pa-name-err" />
+      @if (showError('name')) { <p id="pa-name-err" [class]="ui.error">Enter a name.</p> }
+    </div>
+
+    @if (!isGoogle()) {
+      <div>
+        <label for="pa-url" [class]="ui.label">App's SCIM URL <span [class]="ui.required" aria-hidden="true">*</span></label>
+        <input id="pa-url" type="url" formControlName="scimUrl" placeholder="https://app.example.com/scim/v2" autocomplete="off" spellcheck="false"
+               [class]="fieldClass('scimUrl')" [attr.aria-invalid]="showError('scimUrl')" aria-describedby="pa-url-msg" />
+        <p id="pa-url-msg" [class]="showError('scimUrl') ? ui.error : ui.hint">
+          {{ showError('scimUrl') ? 'Enter the full https:// address from the app.' : "Shown in the app's SCIM / provisioning settings. Must be https." }}
+        </p>
+      </div>
+
+      <div>
+        <label for="pa-token" [class]="ui.label">
+          App's SCIM token @if (!app()?.hasCredential) { <span [class]="ui.required" aria-hidden="true">*</span> }
+        </label>
+        <input id="pa-token" type="password" formControlName="credential" autocomplete="new-password" spellcheck="false"
+               [placeholder]="app()?.hasCredential ? 'Leave blank to keep the current token' : 'Paste the token from the app'"
+               [class]="fieldClass('credential')" [attr.aria-invalid]="showError('credential')" aria-describedby="pa-token-msg" />
+        <p id="pa-token-msg" [class]="showError('credential') ? ui.error : ui.hint">
+          {{ showError('credential') ? credentialError() : 'Stored encrypted. It is never shown again.' }}
+        </p>
+      </div>
+    } @else {
+      <div>
+        <label for="pa-key" [class]="ui.label">
+          Google service account key @if (!app()?.hasCredential) { <span [class]="ui.required" aria-hidden="true">*</span> }
+        </label>
+        <textarea id="pa-key" formControlName="credential" rows="5" spellcheck="false"
+                  [placeholder]="app()?.hasCredential ? 'Leave blank to keep the current key' : 'Paste the whole JSON key file: { &quot;type&quot;: &quot;service_account&quot;, … }'"
+                  [class]="fieldClass('credential', 'font-mono text-xs')" [attr.aria-invalid]="showError('credential')" aria-describedby="pa-key-msg"></textarea>
+        <p id="pa-key-msg" [class]="showError('credential') ? ui.error : ui.hint">
+          @if (showError('credential')) { {{ credentialError() }} }
+          @else if (app()?.serviceAccountEmail) { Current key: {{ app()?.serviceAccountEmail }}. Stored encrypted. }
+          @else { Stored encrypted. It is never shown again. See the Google setup guide for how to create it. }
+        </p>
+      </div>
+    }
+
+    <div>
+      <label for="pa-scope" [class]="ui.label">Who is pushed</label>
+      <select id="pa-scope" formControlName="pushScope" [class]="ui.input" aria-describedby="pa-scope-hint">
+        @for (o of pushOptions; track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+      </select>
+      @if (form.controls.pushScope.value === 'selected') {
+        <p id="pa-scope-hint" [class]="ui.hint">After saving, use <strong>Select users</strong> on the list to choose them.</p>
+      }
+    </div>
+
+    <div>
+      <label for="pa-remove" [class]="ui.label">When a user is disabled here, removed, or unselected</label>
+      <select id="pa-remove" formControlName="onRemove" [class]="ui.input" aria-describedby="pa-remove-hint">
+        @for (o of removalChoices(); track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+      </select>
+      <p id="pa-remove-hint" [class]="ui.hint">
+        {{ isGoogle() ? 'Suspending' : 'Deactivating' }} can be undone; deleting can't. A disabled user is always {{ isGoogle() ? 'suspended' : 'deactivated' }}, never deleted.
+      </p>
+    </div>
+
+    <div aria-live="polite">
+      @if (testing()) {
+        <p class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300"><app-icon name="fas fa-circle-notch" className="fa-spin" /> Testing connection…</p>
+      } @else if (testResult(); as r) {
+        <p class="flex items-start gap-2 text-sm rounded-md px-3 py-2"
+           [class]="r.ok ? 'bg-green-50 text-green-800 dark:bg-green-500/10 dark:text-green-300' : 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300'">
+          <app-icon [name]="r.ok ? 'fas fa-check-circle' : 'fas fa-times-circle'" className="mt-0.5" />
+          <span>{{ r.ok ? 'Connected. Save, then turn the connection on.' : r.error }}</span>
+        </p>
+      }
+    </div>
+  </form>
+
+  <div modal-footer class="flex gap-2">
+    <button type="button" (click)="close.emit()" [class]="ui.ghostButton">Cancel</button>
+    <button type="button" (click)="test()" [disabled]="testing()" [class]="ui.secondaryButton">Test connection</button>
+    <button type="submit" [attr.form]="formId" [class]="ui.primaryButton">Save</button>
+  </div>
+</app-modal-shell>

@@ -1,0 +1,112 @@
+<div [class]="ui.card">
+  <div class="flex flex-wrap justify-between items-start gap-4 pb-4 mb-4 border-b border-gray-200 dark:border-slate-700">
+    <div>
+      <h1 [class]="ui.pageTitle">Legal Holds</h1>
+      <p [class]="ui.pageSubtitle">Keep data from being deleted while a legal or audit case is open.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" (click)="openFilters()" [class]="ui.secondaryButton" [attr.aria-label]="'Filters, showing ' + filterLabel()">
+        <app-icon name="fas fa-filter" className="text-xs" /> Filters
+        @if (!isDefaultFilter()) { <span class="w-2 h-2 rounded-full bg-[#679a41] dark:bg-[#8cc866]" aria-hidden="true"></span> }
+      </button>
+      <button type="button" (click)="isPlaceOpen.set(true)" [class]="ui.primaryButton">
+        <app-icon name="fas fa-gavel" className="text-xs" /> Place Hold
+      </button>
+      <button type="button" (click)="refresh()" [class]="ui.iconButton" aria-label="Refresh list" title="Refresh">
+        <app-icon name="fas fa-sync-alt" [className]="refreshing() ? 'fa-spin' : ''" />
+      </button>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2 mb-4 text-sm text-gray-600 dark:text-gray-300">
+    <span>Showing <strong class="text-[#293c51] dark:text-gray-100">{{ filterLabel() }}</strong></span>
+    @if (!isDefaultFilter()) {
+      <button type="button" (click)="clearFilters()" class="text-[#679a41] dark:text-[#8cc866] font-medium hover:underline">Reset</button>
+    }
+    <span class="ml-auto" aria-live="polite">{{ activeCount() }} active {{ activeCount() === 1 ? 'hold' : 'holds' }}</span>
+  </div>
+
+  <div [class]="ui.tableWrap">
+    <table [class]="ui.table">
+      <thead [class]="ui.thead">
+        <tr>
+          <th scope="col" [class]="ui.th">Scope</th>
+          <th scope="col" [class]="ui.th">Reason</th>
+          <th scope="col" [class]="ui.th">Reference</th>
+          <th scope="col" [class]="ui.th">Placed</th>
+          <th scope="col" [class]="ui.th">Status</th>
+          <th scope="col" [class]="ui.th + ' text-right'">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (h of holds(); track h.id) {
+          <tr [class]="ui.tr">
+            <td [class]="ui.td + ' whitespace-nowrap font-medium text-gray-900 dark:text-white'">{{ scopeLabel(h.scope) }}</td>
+            <td [class]="ui.td + ' max-w-md'">{{ h.reason }}</td>
+            <td [class]="ui.td">
+              @if (h.reference) { <code class="font-mono text-xs">{{ h.reference }}</code> } @else { <span class="text-gray-400">—</span> }
+            </td>
+            <td [class]="ui.td + ' whitespace-nowrap'">
+              {{ h.placedAt | date: 'MMM d, y' }}
+              <span class="block text-xs text-gray-500 dark:text-gray-400">by {{ h.placedBy }}</span>
+            </td>
+            <td [class]="ui.td + ' whitespace-nowrap'">
+              @if (h.status === 'active') {
+                <span [class]="badge('amber')"><app-icon name="fas fa-lock" className="text-[10px]" /> Active</span>
+              } @else {
+                <span [class]="badge('gray')">Released</span>
+                <span class="block text-xs text-gray-500 dark:text-gray-400 mt-1">{{ h.releasedAt | date: 'MMM d, y' }}</span>
+              }
+            </td>
+            <td [class]="ui.td + ' text-right'">
+              @if (h.status === 'active') {
+                <button type="button" (click)="releasing.set(h)"
+                        class="inline-flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 px-2.5 py-1.5 rounded-md transition-colors"
+                        [attr.aria-label]="'Release hold: ' + h.reason">
+                  <app-icon name="fas fa-lock-open" className="text-xs" /> Release
+                </button>
+              } @else {
+                <span class="text-gray-400" aria-label="No actions">—</span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr class="bg-white dark:bg-slate-800">
+            <td colspan="6" class="text-center py-12 px-4">
+              <app-icon name="fas fa-gavel" className="text-3xl text-gray-300 dark:text-slate-600 mb-3" />
+              <p class="font-semibold text-[#293c51] dark:text-gray-200">
+                {{ statusFilter() === 'released' ? 'No released holds' : statusFilter() === 'active' ? 'No active legal holds' : 'No legal holds' }}
+              </p>
+              @if (statusFilter() !== 'released') {
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1 mb-4">Place a hold to stop data from being deleted during a case.</p>
+                <button type="button" (click)="isPlaceOpen.set(true)" [class]="ui.primaryButton">
+                  <app-icon name="fas fa-gavel" className="text-xs" /> Place Hold
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<app-filter-panel [isOpen]="isFilterOpen()" title="Filter Holds" (close)="isFilterOpen.set(false)" (apply)="applyFilters()" (clear)="clearFilters()">
+  <label for="lh-filter-status" [class]="ui.label">Status</label>
+  <select id="lh-filter-status" [ngModel]="draftStatus()" (ngModelChange)="draftStatus.set($event)" [class]="ui.input">
+    @for (f of filterOptions; track f.value) { <option [ngValue]="f.value">{{ f.label }}</option> }
+  </select>
+</app-filter-panel>
+
+<app-place-hold-modal [isOpen]="isPlaceOpen()" (close)="isPlaceOpen.set(false)" (place)="onPlace($event)" />
+
+<app-confirmation-modal
+  [isOpen]="!!releasing()"
+  title="Release legal hold?"
+  [message]="'After release, data covered by this hold can be deleted again by users and retention policies. Reason: ' + (releasing()?.reason || '')"
+  confirmButtonText="Release Hold"
+  confirmButtonClass="bg-red-600 hover:bg-red-700"
+  iconName="fas fa-lock-open"
+  iconClass="text-red-500"
+  (close)="releasing.set(null)"
+  (confirm)="confirmRelease()" />

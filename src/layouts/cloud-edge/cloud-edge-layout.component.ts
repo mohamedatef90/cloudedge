@@ -115,7 +115,9 @@ export class CloudEdgeLayoutComponent {
         'administration': 'Administration', 'organizations': 'Organizations', 'applications': 'Applications', 'inventory': 'Inventory',
         'firewall-groups': 'Groups', 'manage': 'Manage Group', 'firewall-services': 'Services', 'virtual-machines': 'Virtual Machines',
         'create': 'Create Virtual Machine', 'images': 'Select OS Image', 'resources': 'Resources', 'network': 'Network',
-        'operations': 'Operations', 'marketplace': 'Marketplace', 'community-forum': 'Community Forum'
+        'operations': 'Operations', 'marketplace': 'Marketplace', 'community-forum': 'Community Forum',
+        'auth-sources': 'Auth Sources', 'scim': 'SCIM', 'oauth-clients': 'OAuth Clients',
+        'saml-service-providers': 'SAML Service Providers', 'legal-holds': 'Legal Holds'
     };
 
     const getLabel = (value: string) => BREADCRUMB_LABELS[value] || value.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());

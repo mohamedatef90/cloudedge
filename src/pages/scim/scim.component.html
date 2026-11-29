@@ -1,0 +1,37 @@
+<div [class]="ui.card">
+  <div class="pb-4 mb-5 border-b border-gray-200 dark:border-slate-700">
+    <h1 [class]="ui.pageTitle">SCIM</h1>
+    <p [class]="ui.pageSubtitle">Keep user accounts in sync automatically, into WorldPosta and out to other apps.</p>
+  </div>
+
+  <div role="tablist" aria-label="SCIM direction" class="flex flex-wrap gap-3 mb-6" (keydown)="onKeydown($event)">
+    @for (tab of tabs; track tab.id) {
+      @let active = activeTab() === tab.id;
+      <button
+        type="button"
+        role="tab"
+        [id]="'scim-tab-' + tab.id"
+        [attr.aria-selected]="active"
+        [attr.aria-controls]="'scim-panel-' + tab.id"
+        [attr.tabindex]="active ? 0 : -1"
+        (click)="select(tab.id)"
+        class="text-left rounded-lg border px-4 py-2.5 min-w-[12rem] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#679a41]"
+        [class]="active
+          ? 'border-[#679a41] bg-[#679a41]/5 dark:border-[#8cc866] dark:bg-[#8cc866]/10 shadow-[inset_0_-3px_0_#679a41]'
+          : 'border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700/50'">
+        <span class="flex items-center gap-2 font-semibold" [class]="active ? 'text-[#537d34] dark:text-[#8cc866]' : 'text-[#293c51] dark:text-gray-200'">
+          <app-icon [name]="tab.icon" /> {{ tab.label }}
+        </span>
+        <span class="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ tab.hint }}</span>
+      </button>
+    }
+  </div>
+
+  <div role="tabpanel" [id]="'scim-panel-' + activeTab()" [attr.aria-labelledby]="'scim-tab-' + activeTab()" tabindex="-1">
+    @if (activeTab() === 'send') {
+      <app-app-provisioning-panel />
+    } @else {
+      <app-scim-tokens-panel />
+    }
+  </div>
+</div>
