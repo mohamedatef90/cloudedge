@@ -70,7 +70,7 @@ export const mockGroupData: { [key: string]: GroupData } = {
       groupType: 'IPSet',
       memberCategories: [
           { id: 'vms', name: 'Virtual Machines', count: 0, members: [], headers: ['Name', 'Status'] },
-          { id: 'ips', name: 'IP Addresses', count: 1, members: [{ 'IP Addresses': '73.125.88.10' }], headers: ['IP Addresses'] },
+          { id: 'ips', name: 'IP Addresses', count: 1, members: [{ 'IP Addresses': '203.0.113.10' }], headers: ['IP Addresses'] },
           { id: 'nsx', name: 'NSX Segments', count: 0, members: [], headers: ['Name'] },
           { id: 'ports', name: 'Segment Ports', count: 0, members: [], headers: ['Name'] },
           { id: 'dist-port-groups', name: 'Distributed Port Groups', count: 0, members: [], headers: ['Name'] },
@@ -80,7 +80,7 @@ export const mockGroupData: { [key: string]: GroupData } = {
       definitionCategories: [
         { id: 'criteria', name: 'Membership Criteria', count: 0, members: [], headers: ['Criteria'] },
         { id: 'members', name: 'Members', count: 0, members: [], headers: ['Name', 'Type'] },
-        { id: 'ips', name: 'IP Addresses', count: 1, members: [{ 'IP Address': '73.125.88.10' }], headers: ['IP Address'] },
+        { id: 'ips', name: 'IP Addresses', count: 1, members: [{ 'IP Address': '203.0.113.10' }], headers: ['IP Address'] },
         { id: 'macs', name: 'MAC Addresses', count: 0, members: [], headers: ['MAC Address'] },
         { id: 'ad', name: 'AD Groups', count: 0, members: [], headers: ['Group Name'] }
     ]

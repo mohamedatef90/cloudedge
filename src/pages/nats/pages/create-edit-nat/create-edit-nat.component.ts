@@ -29,7 +29,7 @@ export class CreateEditNatComponent implements OnInit {
 
   natForm: FormGroup;
   gateways = this.gatewayService.gateways;
-  elasticIps = ['85.195.99.176', '102.55.23.1', '99.4.123.55'];
+  elasticIps = ['203.0.113.176', '203.0.113.21', '203.0.113.55'];
   natTypes: NatRule['actionType'][] = ['DNAT', 'SNAT', 'NO SNAT', 'NO DNAT', 'REFLEXIVE'];
   cidrPrefixes = Array.from({ length: 33 }, (_, i) => i);
 
@@ -81,7 +81,7 @@ export class CreateEditNatComponent implements OnInit {
         this.natForm.patchValue({
             type: 'SNAT',
             gateway: 'Atef_192',
-            elasticIp: '85.195.99.176'
+            elasticIp: '203.0.113.176'
         });
     }
   }

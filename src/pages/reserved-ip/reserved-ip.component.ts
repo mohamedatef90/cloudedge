@@ -32,7 +32,7 @@ export class ReservedIpComponent {
   sortDirection = signal<'asc' | 'desc'>('desc');
 
   reservedIps = signal<ReservedIp[]>([
-    { id: 'ip-1', ipAddress: '85.195.99.176', description: 'Main web server public IP', attachedTo: 'prod-web-server-01', creationDate: '2023-01-20' },
+    { id: 'ip-1', ipAddress: '203.0.113.176', description: 'Main web server public IP', attachedTo: 'prod-web-server-01', creationDate: '2023-01-20' },
     { id: 'ip-2', ipAddress: '203.0.113.10', description: 'Public access for NAT gateway', attachedTo: 'Primary-Edge-Gateway', creationDate: '2023-03-15' },
     { id: 'ip-3', ipAddress: '203.0.113.11', description: 'Staging environment public IP', attachedTo: null, creationDate: '2023-05-01' },
     { id: 'ip-4', ipAddress: '198.51.100.5', description: 'VPN endpoint', attachedTo: 'DMZ-Gateway', creationDate: '2022-12-10' },
